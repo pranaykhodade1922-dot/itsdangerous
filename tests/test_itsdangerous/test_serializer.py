@@ -163,6 +163,12 @@ class TestSerializer:
 
         assert fallback_serializer.loads(signed) == value
 
+    def test_loads_unexpected_kwarg(self, serializer: Serializer, value: Any):
+        signed = serializer.dumps(value)
+
+        with pytest.raises(TypeError):
+            serializer.loads(signed, unexpected=True)  # type: ignore[call-arg]
+
     def test_iter_unsigners(self, serializer: Serializer, serializer_factory):
         class Signer256(serializer.signer):  # type: ignore
             default_digest_method = hashlib.sha256
@@ -181,6 +187,16 @@ class TestSerializer:
 
         for signer in unsigners:
             assert signer.digest_method == hashlib.sha256
+
+
+def test_loads_rejects_max_age():
+    from itsdangerous.url_safe import URLSafeSerializer
+
+    for cls in (Serializer, URLSafeSerializer):
+        s = cls("secret_key")
+        signed = s.dumps("value")
+        with pytest.raises(TypeError):
+            s.loads(signed, max_age=10)  # type: ignore[call-arg]
 
 
 def test_digests():
